@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app import exceptions
-from app.clients.redis_client import redis
+from app.redis.redis_client import redis
 from app.logging_config import logger
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
