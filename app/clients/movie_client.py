@@ -25,7 +25,7 @@ class TMDBClient:
                 logger.debug("Cache hit: key=%s", cached_key)
                 return json.loads(cached)
 
-            # Call API
+            # Cache miss -> call API
             response = await self.client.get(
                 url=url,
                 params=params
@@ -37,6 +37,7 @@ class TMDBClient:
 
             logger.debug("Cache miss: key=%s", cached_key)
 
+            # Store in cache with ttl
             await self.redis.set(
                 cached_key,
                 json.dumps(data),
