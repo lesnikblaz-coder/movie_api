@@ -13,12 +13,16 @@ class TMDBClient:
 
     async def _get_data(self, url: str, params: dict, ttl: int):
         try:
-            cached_key = f"{url}:{json.dumps(params, sort_keys=True)}"
+            cached_key = (
+                f"tmdb:"
+                f"{url.strip("/").replace("/", "_")}:"
+                f"{json.dumps(params, sort_keys=True)}"
+            )
 
             # Try cache
             cached = await self.redis.get(cached_key)
             if cached:
-                logger.debug("Loaded data from cache")
+                logger.debug("Cache hit: key=%s", cached_key)
                 return json.loads(cached)
 
             # Call API
@@ -31,13 +35,15 @@ class TMDBClient:
 
             data = response.json()
 
-            # Save to cache
-            logger.debug("Saving data to cache")
+            logger.debug("Cache miss: key=%s", cached_key)
+
             await self.redis.set(
                 cached_key,
                 json.dumps(data),
                 ex=ttl
             )
+
+            logger.debug("Caching response: key=%s ttl=%s", cached_key, ttl)
 
             return data
 
