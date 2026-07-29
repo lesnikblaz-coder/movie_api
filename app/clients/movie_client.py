@@ -1,18 +1,19 @@
 import httpx
 import os
+import json
 
 from pathlib import Path
 from dotenv import load_dotenv
 
 from app import exceptions
+from app.clients.redis_client import redis
+from app.logging_config import logger
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 TMDB_API_TOKEN = os.getenv("TMDB_API_TOKEN")
 
 class TMDBClient:
-    cache = {}
-
     def __init__(self):
         self.client = httpx.AsyncClient(
             base_url="https://api.themoviedb.org/3",
@@ -23,14 +24,18 @@ class TMDBClient:
             timeout=5,
         )
 
-    async def _get_data(self, url: str, params: dict):
+    async def _get_data(self, url: str, params: dict, ttl: int):
         try:
-            key = tuple(sorted(params.items()))
+            cached_key = f"{url}:{json.dumps(params, sort_keys=True)}"
 
-            if key in self.cache:
-                # return data if in cache
-                return self.cache[key]
+            # Try cache
+            cached = await redis.get(cached_key)
+            if cached:
+                logger.info("Loaded data from cache")
 
+                return json.loads(cached)
+
+            # Call API
             response = await self.client.get(
                 url=url,
                 params=params
@@ -38,9 +43,16 @@ class TMDBClient:
 
             response.raise_for_status()
 
-            # create cache
             data = response.json()
-            self.cache[key] = data
+
+            # Save to cache
+            logger.info("Saving data to cache")
+
+            await redis.set(
+                cached_key,
+                json.dumps(data),
+                ex=ttl
+            )
 
             return data
 
@@ -59,13 +71,15 @@ class TMDBClient:
     async def search_movies(self, params: dict):
         return await self._get_data(
             url="/search/movie",
-            params=params
+            params=params,
+            ttl=300
         )
 
     async def get_popular_movies(self, params: dict):
         return await self._get_data(
             url="/movie/popular",
-            params=params
+            params=params,
+            ttl=3600
         )
 
     async def get_trending_movies(self, params: dict):
@@ -74,7 +88,8 @@ class TMDBClient:
 
         return await self._get_data(
             url=f"/trending/movie/{path_params}",
-            params=query_params
+            params=query_params,
+            ttl=1800
         )
 
     async def close(self):
