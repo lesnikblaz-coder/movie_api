@@ -1,38 +1,24 @@
 import httpx
-import os
 import json
 
-from pathlib import Path
-from dotenv import load_dotenv
+from redis.asyncio import Redis
 
 from app import exceptions
-from app.redis.client import redis
 from app.logging_config import logger
 
-load_dotenv(Path(__file__).resolve().parent / ".env")
-
-TMDB_API_TOKEN = os.getenv("TMDB_API_TOKEN")
-
 class TMDBClient:
-    def __init__(self):
-        self.client = httpx.AsyncClient(
-            base_url="https://api.themoviedb.org/3",
-            headers={
-                "accept": "application/json",
-                "Authorization": f"Bearer {TMDB_API_TOKEN}"
-            },
-            timeout=5,
-        )
+    def __init__(self, client: httpx.AsyncClient, redis: Redis):
+        self.client = client
+        self.redis = redis
 
     async def _get_data(self, url: str, params: dict, ttl: int):
         try:
             cached_key = f"{url}:{json.dumps(params, sort_keys=True)}"
 
             # Try cache
-            cached = await redis.get(cached_key)
+            cached = await self.redis.get(cached_key)
             if cached:
-                logger.info("Loaded data from cache")
-
+                logger.debug("Loaded data from cache")
                 return json.loads(cached)
 
             # Call API
@@ -46,9 +32,8 @@ class TMDBClient:
             data = response.json()
 
             # Save to cache
-            logger.info("Saving data to cache")
-
-            await redis.set(
+            logger.debug("Saving data to cache")
+            await self.redis.set(
                 cached_key,
                 json.dumps(data),
                 ex=ttl
@@ -91,6 +76,3 @@ class TMDBClient:
             params=query_params,
             ttl=1800
         )
-
-    async def close(self):
-        await self.client.aclose()
