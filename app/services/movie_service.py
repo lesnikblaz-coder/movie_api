@@ -1,10 +1,10 @@
 from app import schemas
-from app.clients.movie_client import TMDBClient
+from app.providers.movie_provider import MovieProvider
 from app.logging_config import logger
 
 class MovieService:
-    def __init__(self, client: TMDBClient):
-        self.client = client
+    def __init__(self, provider: MovieProvider):
+        self.provider = provider
 
     @staticmethod
     async def _execute(request, client_method):
@@ -24,7 +24,7 @@ class MovieService:
             request.include_adult
         )
 
-        return await self._execute(request=request, client_method=self.client.search_movies)
+        return await self._execute(request=request, client_method=self.provider.search_movies)
 
     async def get_popular_movies(self, request: schemas.PopularMoviesRequest):
         logger.info(
@@ -34,7 +34,7 @@ class MovieService:
             request.region
         )
 
-        return await self._execute(request=request, client_method=self.client.get_popular_movies)
+        return await self._execute(request=request, client_method=self.provider.get_popular_movies)
 
     async def get_trending_movies(self, request: schemas.TrendingMoviesRequest):
         logger.info(
@@ -43,4 +43,4 @@ class MovieService:
             request.language
         )
 
-        return await self._execute(request=request, client_method=self.client.get_trending_movies)
+        return await self._execute(request=request, client_method=self.provider.get_trending_movies)

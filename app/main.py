@@ -51,13 +51,28 @@ def root() -> dict[str, str]:
     return {"status": "ok"}
 
 @app.get("/movies/search", response_model=list[schemas.SearchResponse])
-async def search_movies(service: MovieService = Depends(get_service), request: schemas.SearchRequest = Depends(), _: None = Depends(base_rate_limit)) -> list[schemas.SearchResponse]:
+async def search_movies(
+        service: MovieService = Depends(get_service),
+        request: schemas.SearchRequest = Depends(),
+        _: None = Depends(base_rate_limit)
+) -> list[schemas.SearchResponse]:
+
     return await service.search_movies(request)
 
 @app.get("/movies/popular", response_model=list[schemas.SearchResponse])
-async def get_popular_movies(service: MovieService = Depends(get_service), request: schemas.PopularMoviesRequest = Depends(), _: None = Depends(base_rate_limit)) -> list[schemas.SearchResponse]:
+async def get_popular_movies(
+        service: MovieService = Depends(get_service),
+        request: schemas.PopularMoviesRequest = Depends(),
+        _: None = Depends(base_rate_limit)
+) -> list[schemas.SearchResponse]:
+
     return await service.get_popular_movies(request)
 
 @app.get("/movies/trending", response_model=list[schemas.SearchResponse])
-async def get_trending_movies(service: MovieService = Depends(get_service), request: schemas.TrendingMoviesRequest = Depends(), _: None = Depends(base_rate_limit)) -> list[schemas.SearchResponse]:
+async def get_trending_movies(
+        service: MovieService = Depends(get_service),
+        request: schemas.TrendingMoviesRequest = Depends(),
+        _: None = Depends(base_rate_limit)
+) -> list[schemas.SearchResponse]:
+
     return await service.get_trending_movies(request)
