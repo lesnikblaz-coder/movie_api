@@ -4,16 +4,27 @@ import pytest_asyncio
 from unittest.mock import AsyncMock, MagicMock
 from httpx import AsyncClient, ASGITransport
 
+from app.clients.tmdb_client import TMDBClient
 from app.dependencies import get_provider
 from app.providers.movie_provider import MovieProvider
 from app.main import app, base_rate_limit
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_tmdb_client():
     client = MagicMock()
     client.fetch = AsyncMock()
     return client
+
+@pytest.fixture()
+def mock_http_client():
+    client = MagicMock()
+    client.get = AsyncMock()
+    return client
+
+@pytest.fixture()
+def tmdb_client(mock_http_client):
+    return TMDBClient(mock_http_client)
 
 @pytest.fixture()
 def mock_cache():
