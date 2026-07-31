@@ -7,6 +7,7 @@ from httpx import AsyncClient, ASGITransport
 from app.clients.tmdb_client import TMDBClient
 from app.dependencies import get_provider, get_service
 from app.providers.movie_provider import MovieProvider
+from app.services.movie_service import MovieService
 from app.main import app, base_rate_limit
 
 
@@ -39,6 +40,20 @@ def provider(mock_tmdb_client, mock_cache):
         tmdb=mock_tmdb_client,
         cache=mock_cache
     )
+
+@pytest.fixture()
+def mock_provider():
+    provider = MagicMock()
+
+    provider.search_movies = AsyncMock()
+    provider.get_popular_movies = AsyncMock()
+    provider.get_trending_movies = AsyncMock()
+
+    return provider
+
+@pytest.fixture()
+def service(mock_provider):
+    return MovieService(mock_provider)
 
 @pytest.fixture()
 def mock_service():
@@ -85,12 +100,19 @@ async def client(
     app.dependency_overrides.clear()
 
 @pytest.fixture()
-def mock_movie_data() -> dict[str, list[dict[str, int | str]]]:
+def mock_movie_data():
     return {
         "results": [
             {
-                "id": 123,
-                "title": "Test Movie"
+                "id": 1,
+                "original_language": "en-US",
+                "original_title": "Batman",
+                "title": "Batman",
+                "overview": "Dark Knight",
+                "popularity": 123.45,
+                "release_date": "2022-01-01",
+                "vote_average": 8.5,
+                "vote_count": 4500
             }
         ]
     }
