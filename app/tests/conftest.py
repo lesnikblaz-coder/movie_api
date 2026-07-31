@@ -1,27 +1,60 @@
 import pytest
-from unittest.mock import AsyncMock
+import pytest_asyncio
 
-from app.services.movie_service import MovieService
+from unittest.mock import AsyncMock, MagicMock
+from httpx import AsyncClient, ASGITransport
+
+from app.dependencies import get_provider
+from app.providers.movie_provider import MovieProvider
+from app.main import app, base_rate_limit
+
 
 @pytest.fixture
-def mock_client():
-    return AsyncMock()
-
-@pytest.fixture
-def service(mock_client):
-    return MovieService(mock_client)
+def mock_tmdb_client():
+    client = MagicMock()
+    client.fetch = AsyncMock()
+    return client
 
 @pytest.fixture()
-def movie_json():
+def mock_cache():
+    cache = MagicMock()
+    cache.get = AsyncMock()
+    cache.set = AsyncMock()
+    return cache
+
+@pytest.fixture()
+def provider(mock_tmdb_client, mock_cache):
+    return MovieProvider(
+        tmdb=mock_tmdb_client,
+        cache=mock_cache
+    )
+
+@pytest_asyncio.fixture()
+async def client(provider):
+    def override_get_provider():
+        return provider
+
+    def override_rate_limit():
+        return None
+
+    app.dependency_overrides[get_provider] = override_get_provider
+    app.dependency_overrides[base_rate_limit] = override_rate_limit
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://tests"
+    ) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
+
+@pytest.fixture()
+def mock_movie_data() -> dict[str, list[dict[str, int | str]]]:
     return {
-        "id": 1,
-        "title": "Batman",
-        "original_title": "Batman",
-        "original_language": "en",
-        "overview": "Dark Knight",
-        "poster_path": "/batman.jpg",
-        "release_date": "2022-01-01",
-        "popularity": 123.45,
-        "vote_average": 8.5,
-        "vote_count": 4500,
+        "results": [
+            {
+                "id": 123,
+                "title": "Test Movie"
+            }
+        ]
     }
