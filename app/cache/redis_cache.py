@@ -11,12 +11,13 @@ class RedisCache:
         self.redis = redis
 
     async def get(self, cached_key: str):
-        cached = await self.redis.get(cached_key)
-        if cached:
+        if cached := await self.redis.get(cached_key):
             logger.debug("Cache hit: key=%s", cached_key)
+
             return json.loads(cached)
 
         logger.debug("Cache miss: key=%s", cached_key)
+
         return None
 
     async def set(self, cached_key: str, data, ttl: CacheTTL):
