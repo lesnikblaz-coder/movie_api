@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 from httpx import AsyncClient, ASGITransport
 
 from app.clients.tmdb_client import TMDBClient
-from app.dependencies import get_provider
+from app.dependencies import get_provider, get_service
 from app.providers.movie_provider import MovieProvider
 from app.main import app, base_rate_limit
 
@@ -40,16 +40,41 @@ def provider(mock_tmdb_client, mock_cache):
         cache=mock_cache
     )
 
+@pytest.fixture()
+def mock_service():
+    service = MagicMock()
+
+    service.search_movies = AsyncMock(
+        return_value=[]
+    )
+
+    service.get_popular_movies = AsyncMock(
+        return_value=[]
+    )
+
+    service.get_trending_movies = AsyncMock(
+        return_value=[]
+    )
+
+    return service
+
 @pytest_asyncio.fixture()
-async def client(provider):
+async def client(
+        provider,
+        mock_service
+):
     def override_get_provider():
         return provider
 
     def override_rate_limit():
         return None
 
+    def override_get_service():
+        return mock_service
+
     app.dependency_overrides[get_provider] = override_get_provider
     app.dependency_overrides[base_rate_limit] = override_rate_limit
+    app.dependency_overrides[get_service] = override_get_service
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
