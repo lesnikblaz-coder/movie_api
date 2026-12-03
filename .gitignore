@@ -7,7 +7,7 @@ __pycache__/
 *.pyc
 
 # Environment variables
-.env
+movie_api/.env
 .env.test
 
 # Local notes
